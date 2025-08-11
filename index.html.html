@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아카라 교환/반품 요청 관리 시스템</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .warning-box { 
+            background: linear-gradient(135deg, #fef3cd 0%, #fff3cd 100%);
+            border-left: 5px solid #f59e0b;
+        }
+        .admin-section {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+        .form-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-processing { background: #dbeafe; color: #2563eb; }
+        .status-completed { background: #d1fae5; color: #059669; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; font-weight: 600; }
+        tr:hover { background: #f9fafb; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-box-open text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">아카라 교환/반품 요청</h1>
+                        <p class="text-sm text-gray-600">빠르고 간편한 교환/반품 신청</p>
+                    </div>
+                </div>
+                <button id="adminToggle" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors">
+                    <i class="fas fa-user-shield mr-2"></i>관리자 로그인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Form Section -->
+    <div id="customerSection" class="max-w-2xl mx-auto p-6">
+        <!-- Warning Box -->
+        <div class="warning-box p-4 rounded-lg mb-6">
+            <div class="flex items-start space-x-3">
+                <i class="fas fa-exclamation-triangle text-yellow-600 text-lg mt-0.5"></i>
+                <div>
+                    <h3 class="font-semibold text-gray-900 mb-1">⚠️ 중요 안내</h3>
+                    <p class="text-sm text-gray-700">정보를 잘못 기재하신 경우 반품 처리가 지연될 수 있으니, 모든 정보를 정확하게 기재해 주시기 바랍니다.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Form -->
+        <div class="form-card p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">교환/반품 요청서</h2>
+            
+            <form id="returnForm">
+                <!-- 구매사이트 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">구매사이트 *</label>
+                    <select id="purchaseSite" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        <option value="">구매하신 사이트를 선택해 주세요</option>
+                        <option value="아카라 공식몰">아카라 공식몰</option>
+                        <option value="아카라 발주몰">아카라 발주몰</option>
+                        <option value="네이버">네이버</option>
+                        <option value="쿠팡">쿠팡</option>
+                        <option value="G마켓">G마켓</option>
+                        <option value="11번가">11번가</option>
+                        <option value="옥션">옥션</option>
+                        <option value="위메프">위메프</option>
+                        <option value="티몬">티몬</option>
+                        <option value="인터파크">인터파크</option>
+                        <option value="기타">기타</option>
+                    </select>
+                    
+                    <!-- 기타 사이트 직접 입력 -->
+                    <div id="customSiteInput" class="hidden mt-3 fade-in">
+                        <input type="text" id="customSite" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="구매 사이트명을 직접 입력해 주세요">
+                    </div>
+                </div>
+
+                <!-- 주문번호 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">주문번호(발주번호) *</label>
+                    <input type="text" id="orderNumber" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="주문번호 또는 발주번호를 입력해 주세요" required>
+                </div>
+
+                <!-- 반품사유 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">반품사유 *</label>
+                    <div class="space-y-3">
+                        <label class="flex items-center p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
+                            <input type="radio" name="returnReason" value="불량" class="text-blue-600 focus:ring-blue-500" required>
+                            <span class="ml-3 text-gray-700">불량</span>
+                        </label>
+                        <label class="flex items-center p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
+                            <input type="radio" name="returnReason" value="단순변심" class="text-blue-600 focus:ring-blue-500" required>
+                            <span class="ml-3 text-gray-700">단순변심</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 불량 선택 시 주의사항 -->
+                <div id="defectWarning" class="hidden mb-6 p-4 bg-red-50 border-l-4 border-red-400 rounded-lg">
+                    <div class="flex items-start space-x-3">
+                        <i class="fas fa-info-circle text-red-500 mt-0.5"></i>
+                        <div class="text-sm text-red-700">
+                            <p class="font-semibold mb-1">불량 반품 안내</p>
+                            <p>입고 후 검수 결과 불량이 아닌 경우에는 반품이 불가할 수 있습니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 단순변심 선택 시 반품비 결제 안내 -->
+                <div id="shippingFeeInfo" class="hidden mb-6">
+                    <div class="p-4 bg-blue-50 border-l-4 border-blue-400 rounded-lg mb-4">
+                        <h4 class="font-semibold text-blue-900 mb-2">반품비 결제 안내</h4>
+                        <p class="text-sm text-blue-800 mb-3">반품비 결제 시 주소 및 연락처는 반품 수거 주소지 정보로 입력해 주세요.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-3 rounded-lg border">
+                                <h5 class="font-medium text-gray-900 mb-2">📦 부분 반품</h5>
+                                <p class="text-sm text-gray-600 mb-2">일부 상품만 반품하는 경우</p>
+                                <a href="https://aqaralife.shop/surl/O/189" target="_blank" class="inline-flex items-center px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-truck mr-2"></i>편도일반 결제
+                                </a>
+                            </div>
+                            
+                            <div class="bg-white p-3 rounded-lg border">
+                                <h5 class="font-medium text-gray-900 mb-2">📦 전체 반품</h5>
+                                <p class="text-sm text-gray-600 mb-2">주문한 모든 상품을 반품하는 경우</p>
+                                <a href="https://aqaralife.shop/surl/O/188" target="_blank" class="inline-flex items-center px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors">
+                                    <i class="fas fa-exchange-alt mr-2"></i>왕복일반 결제
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 반품비 결제 주문번호 -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">반품비 결제 주문번호 *</label>
+                        <input type="text" id="shippingPaymentNumber" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="반품비 결제 완료 후 주문번호를 입력해 주세요">
+                    </div>
+                </div>
+
+                <!-- 불량 선택 시 회수지 정보 -->
+                <div id="addressInfo" class="hidden mb-6">
+                    <div class="p-4 bg-gray-50 border-l-4 border-gray-400 rounded-lg mb-4">
+                        <h4 class="font-semibold text-gray-900 mb-2">회수지 정보</h4>
+                        <p class="text-sm text-gray-600">제품 수거를 위한 정보를 정확히 입력해 주세요.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">수거인 이름 *</label>
+                            <input type="text" id="pickupName" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="수거받으실 분 이름">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">연락처 *</label>
+                            <input type="tel" id="pickupPhone" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="010-0000-0000">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">수거 주소지 *</label>
+                        <textarea id="pickupAddress" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent h-24 resize-none" placeholder="수거 주소를 상세히 입력해 주세요 (우편번호, 도로명주소, 상세주소)"></textarea>
+                    </div>
+                </div>
+
+                <!-- 제출 버튼 -->
+                <button type="submit" class="w-full btn-primary text-white font-semibold py-4 px-6 rounded-lg">
+                    <i class="fas fa-paper-plane mr-2"></i>교환/반품 요청 제출
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">관리자 로그인</h3>
+            <input type="password" id="adminPassword" class="w-full p-3 border border-gray-300 rounded-lg mb-4" placeholder="비밀번호를 입력하세요">
+            <div class="flex space-x-3">
+                <button id="adminLoginBtn" class="flex-1 btn-primary text-white py-2 px-4 rounded-lg">로그인</button>
+                <button id="cancelAdminLogin" class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg">취소</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Section -->
+    <div id="adminSection" class="hidden">
+        <div class="admin-section p-6 border-b">
+            <div class="max-w-6xl mx-auto flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-chart-line text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">CS 관리 대시보드</h2>
+                        <p class="text-sm text-gray-600">교환/반품 요청 현황</p>
+                    </div>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="exportExcel" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-file-excel mr-2"></i>엑셀 다운로드
+                    </button>
+                    <button id="adminLogout" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-sign-out-alt mr-2"></i>로그아웃
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-6xl mx-auto p-6">
+            <!-- 통계 카드 -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-4 rounded-lg shadow">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-blue-100 rounded-lg">
+                            <i class="fas fa-clipboard-list text-blue-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">총 요청</p>
+                            <p id="totalRequests" class="text-xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-yellow-100 rounded-lg">
+                            <i class="fas fa-clock text-yellow-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">대기중</p>
+                            <p id="pendingRequests" class="text-xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-blue-100 rounded-lg">
+                            <i class="fas fa-cogs text-blue-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">처리중</p>
+                            <p id="processingRequests" class="text-xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg shadow">
+                    <div class="flex items-center">
+                        <div class="p-2 bg-green-100 rounded-lg">
+                            <i class="fas fa-check-circle text-green-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">완료</p>
+                            <p id="completedRequests" class="text-xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 필터 -->
+            <div class="bg-white p-4 rounded-lg shadow mb-6">
+                <div class="flex flex-wrap items-center space-x-4">
+                    <label class="text-sm font-medium text-gray-700">상태 필터:</label>
+                    <select id="statusFilter" class="px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">전체</option>
+                        <option value="대기중">대기중</option>
+                        <option value="처리중">처리중</option>
+                        <option value="완료">완료</option>
+                    </select>
+                    <button id="refreshData" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-sync-alt mr-2"></i>새로고침
+                    </button>
+                </div>
+            </div>
+
+            <!-- 요청 목록 테이블 -->
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table id="requestsTable">
+                    <thead>
+                        <tr>
+                            <th>접수일시</th>
+                            <th>구매사이트</th>
+                            <th>주문번호</th>
+                            <th>반품사유</th>
+                            <th>연락처</th>
+                            <th>상태</th>
+                            <th>관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-8 text-gray-500">
+                                <i class="fas fa-inbox text-4xl mb-2"></i>
+                                <p>아직 등록된 요청이 없습니다.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Detail Modal -->
+    <div id="requestDetailModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-full overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold text-gray-900">요청 상세 정보</h3>
+                <button id="closeDetailModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="requestDetailContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수
+        let returnRequests = JSON.parse(localStorage.getItem('returnRequests') || '[]');
+        let isAdminLoggedIn = false;
+
+        // DOM 요소
+        const adminToggle = document.getElementById('adminToggle');
+        const adminLoginModal = document.getElementById('adminLoginModal');
+        const adminSection = document.getElementById('adminSection');
+        const customerSection = document.getElementById('customerSection');
+        const adminPassword = document.getElementById('adminPassword');
+        const adminLoginBtn = document.getElementById('adminLoginBtn');
+        const cancelAdminLogin = document.getElementById('cancelAdminLogin');
+        const adminLogout = document.getElementById('adminLogout');
+        const returnForm = document.getElementById('returnForm');
+        const purchaseSite = document.getElementById('purchaseSite');
+        const customSiteInput = document.getElementById('customSiteInput');
+        const customSite = document.getElementById('customSite');
+        const returnReasonRadios = document.querySelectorAll('input[name="returnReason"]');
+        const defectWarning = document.getElementById('defectWarning');
+        const shippingFeeInfo = document.getElementById('shippingFeeInfo');
+        const addressInfo = document.getElementById('addressInfo');
+        const shippingPaymentNumber = document.getElementById('shippingPaymentNumber');
+        const pickupName = document.getElementById('pickupName');
+        const pickupPhone = document.getElementById('pickupPhone');
+        const pickupAddress = document.getElementById('pickupAddress');
+
+        // 이벤트 리스너
+        adminToggle.addEventListener('click', showAdminLogin);
+        cancelAdminLogin.addEventListener('click', hideAdminLogin);
+        adminLoginBtn.addEventListener('click', handleAdminLogin);
+        adminLogout.addEventListener('click', handleAdminLogout);
+        returnForm.addEventListener('submit', handleReturnSubmit);
+        purchaseSite.addEventListener('change', handleSiteChange);
+        
+        returnReasonRadios.forEach(radio => {
+            radio.addEventListener('change', handleReasonChange);
+        });
+
+        document.getElementById('statusFilter').addEventListener('change', filterRequests);
+        document.getElementById('refreshData').addEventListener('click', loadAdminData);
+        document.getElementById('exportExcel').addEventListener('click', exportToExcel);
+        document.getElementById('closeDetailModal').addEventListener('click', () => {
+            document.getElementById('requestDetailModal').classList.add('hidden');
+        });
+
+        // 기타 사이트 선택 처리
+        function handleSiteChange() {
+            if (purchaseSite.value === '기타') {
+                customSiteInput.classList.remove('hidden');
+                customSite.required = true;
+            } else {
+                customSiteInput.classList.add('hidden');
+                customSite.required = false;
+                customSite.value = '';
+            }
+        }
+
+        // 반품사유 변경 처리
+        function handleReasonChange() {
+            const selectedReason = document.querySelector('input[name="returnReason"]:checked').value;
+            
+            if (selectedReason === '불량') {
+                defectWarning.classList.remove('hidden');
+                shippingFeeInfo.classList.add('hidden');
+                addressInfo.classList.remove('hidden');
+                
+                // 불량 선택 시 필수 항목 설정
+                pickupName.required = true;
+                pickupPhone.required = true;
+                pickupAddress.required = true;
+                shippingPaymentNumber.required = false;
+            } else if (selectedReason === '단순변심') {
+                defectWarning.classList.add('hidden');
+                shippingFeeInfo.classList.remove('hidden');
+                addressInfo.classList.add('hidden');
+                
+                // 단순변심 선택 시 필수 항목 설정
+                pickupName.required = false;
+                pickupPhone.required = false;
+                pickupAddress.required = false;
+                shippingPaymentNumber.required = true;
+            }
+        }
+
+        // 관리자 로그인 모달 표시
+        function showAdminLogin() {
+            if (isAdminLoggedIn) {
+                toggleAdminView();
+            } else {
+                adminLoginModal.classList.remove('hidden');
+                adminPassword.focus();
+            }
+        }
+
+        // 관리자 로그인 모달 숨기기
+        function hideAdminLogin() {
+            adminLoginModal.classList.add('hidden');
+            adminPassword.value = '';
+        }
+
+        // 관리자 로그인 처리
+        function handleAdminLogin() {
+            if (adminPassword.value === 'aqara2024') {
+                isAdminLoggedIn = true;
+                hideAdminLogin();
+                toggleAdminView();
+                loadAdminData();
+            } else {
+                alert('비밀번호가 올바르지 않습니다.');
+                adminPassword.focus();
+            }
+        }
+
+        // 관리자 로그아웃
+        function handleAdminLogout() {
+            isAdminLoggedIn = false;
+            toggleAdminView();
+        }
+
+        // 관리자/고객 화면 전환
+        function toggleAdminView() {
+            if (isAdminLoggedIn) {
+                customerSection.classList.add('hidden');
+                adminSection.classList.remove('hidden');
+                adminToggle.innerHTML = '<i class="fas fa-user mr-2"></i>고객 화면';
+            } else {
+                customerSection.classList.remove('hidden');
+                adminSection.classList.add('hidden');
+                adminToggle.innerHTML = '<i class="fas fa-user-shield mr-2"></i>관리자 로그인';
+            }
+        }
+
+        // 반품 요청 제출
+        function handleReturnSubmit(e) {
+            e.preventDefault();
+
+            const formData = new FormData(returnForm);
+            const selectedReason = document.querySelector('input[name="returnReason"]:checked').value;
+            
+            let purchaseSiteValue = purchaseSite.value;
+            if (purchaseSiteValue === '기타') {
+                purchaseSiteValue = customSite.value;
+            }
+
+            const request = {
+                id: Date.now(),
+                timestamp: new Date().toLocaleString('ko-KR'),
+                purchaseSite: purchaseSiteValue,
+                orderNumber: document.getElementById('orderNumber').value,
+                returnReason: selectedReason,
+                status: '대기중'
+            };
+
+            if (selectedReason === '단순변심') {
+                request.shippingPaymentNumber = shippingPaymentNumber.value;
+                request.contactInfo = '결제 시 입력';
+                request.address = '결제 시 입력';
+            } else {
+                request.pickupName = pickupName.value;
+                request.pickupPhone = pickupPhone.value;
+                request.pickupAddress = pickupAddress.value;
+                request.contactInfo = pickupPhone.value;
+                request.address = pickupAddress.value;
+            }
+
+            returnRequests.push(request);
+            localStorage.setItem('returnRequests', JSON.stringify(returnRequests));
+
+            alert('교환/반품 요청이 성공적으로 접수되었습니다.');
+            returnForm.reset();
+            
+            // 동적 요소들 초기화
+            customSiteInput.classList.add('hidden');
+            defectWarning.classList.add('hidden');
+            shippingFeeInfo.classList.add('hidden');
+            addressInfo.classList.add('hidden');
+        }
+
+        // 관리자 데이터 로드
+        function loadAdminData() {
+            updateStatistics();
+            renderRequestsTable();
+        }
+
+        // 통계 업데이트
+        function updateStatistics() {
+            const total = returnRequests.length;
+            const pending = returnRequests.filter(r => r.status === '대기중').length;
+            const processing = returnRequests.filter(r => r.status === '처리중').length;
+            const completed = returnRequests.filter(r => r.status === '완료').length;
+
+            document.getElementById('totalRequests').textContent = total;
+            document.getElementById('pendingRequests').textContent = pending;
+            document.getElementById('processingRequests').textContent = processing;
+            document.getElementById('completedRequests').textContent = completed;
+        }
+
+        // 요청 목록 테이블 렌더링
+        function renderRequestsTable() {
+            const tbody = document.getElementById('requestsTableBody');
+            const filter = document.getElementById('statusFilter').value;
+            
+            let filteredRequests = returnRequests;
+            if (filter) {
+                filteredRequests = returnRequests.filter(r => r.status === filter);
+            }
+
+            if (filteredRequests.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-2"></i>
+                            <p>조건에 맞는 요청이 없습니다.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filteredRequests.map(request => `
+                <tr>
+                    <td class="text-sm">${request.timestamp}</td>
+                    <td class="text-sm font-medium">${request.purchaseSite}</td>
+                    <td class="text-sm font-mono">${request.orderNumber}</td>
+                    <td>
+                        <span class="text-xs px-2 py-1 rounded-full ${request.returnReason === '불량' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}">
+                            ${request.returnReason}
+                        </span>
+                    </td>
+                    <td class="text-sm">${request.contactInfo || '-'}</td>
+                    <td>
+                        <span class="status-badge ${getStatusClass(request.status)}">
+                            ${request.status}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="flex space-x-2">
+                            <button onclick="viewRequestDetail(${request.id})" class="text-blue-600 hover:text-blue-800 text-sm">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <select onchange="updateRequestStatus(${request.id}, this.value)" class="text-xs px-2 py-1 border rounded">
+                                <option value="대기중" ${request.status === '대기중' ? 'selected' : ''}>대기중</option>
+                                <option value="처리중" ${request.status === '처리중' ? 'selected' : ''}>처리중</option>
+                                <option value="완료" ${request.status === '완료' ? 'selected' : ''}>완료</option>
+                            </select>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 상태별 CSS 클래스
+        function getStatusClass(status) {
+            switch (status) {
+                case '대기중': return 'status-pending';
+                case '처리중': return 'status-processing';
+                case '완료': return 'status-completed';
+                default: return 'status-pending';
+            }
+        }
+
+        // 요청 상태 업데이트
+        function updateRequestStatus(requestId, newStatus) {
+            const requestIndex = returnRequests.findIndex(r => r.id === requestId);
+            if (requestIndex !== -1) {
+                returnRequests[requestIndex].status = newStatus;
+                localStorage.setItem('returnRequests', JSON.stringify(returnRequests));
+                loadAdminData();
+            }
+        }
+
+        // 요청 상세보기
+        function viewRequestDetail(requestId) {
+            const request = returnRequests.find(r => r.id === requestId);
+            if (!request) return;
+
+            const modal = document.getElementById('requestDetailModal');
+            const content = document.getElementById('requestDetailContent');
+
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">접수일시</label>
+                            <p class="text-gray-900">${request.timestamp}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">상태</label>
+                            <p><span class="status-badge ${getStatusClass(request.status)}">${request.status}</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">구매사이트</label>
+                            <p class="text-gray-900">${request.purchaseSite}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">주문번호(발주번호)</label>
+                            <p class="text-gray-900 font-mono">${request.orderNumber}</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">반품사유</label>
+                        <p class="text-gray-900">${request.returnReason}</p>
+                    </div>
+                    
+                    ${request.shippingPaymentNumber ? `
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">반품비 결제 주문번호</label>
+                            <p class="text-gray-900 font-mono">${request.shippingPaymentNumber}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${request.pickupName ? `
+                        <div class="border-t pt-4">
+                            <h4 class="font-medium text-gray-900 mb-3">수거 정보</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-sm font-medium text-gray-600">수거인 이름</label>
+                                    <p class="text-gray-900">${request.pickupName}</p>
+                                </div>
+                                <div>
+                                    <label class="text-sm font-medium text-gray-600">연락처</label>
+                                    <p class="text-gray-900">${request.pickupPhone}</p>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="text-sm font-medium text-gray-600">수거 주소지</label>
+                                <p class="text-gray-900">${request.pickupAddress}</p>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        // 필터링
+        function filterRequests() {
+            renderRequestsTable();
+        }
+
+        // 엑셀 다운로드
+        function exportToExcel() {
+            const headers = ['접수일시', '구매사이트', '주문번호', '반품사유', '연락처', '상태', '반품비결제번호', '수거인', '수거연락처', '수거주소'];
+            
+            let csvContent = headers.join(',') + '\n';
+            
+            returnRequests.forEach(request => {
+                const row = [
+                    request.timestamp,
+                    request.purchaseSite,
+                    request.orderNumber,
+                    request.returnReason,
+                    request.contactInfo || '',
+                    request.status,
+                    request.shippingPaymentNumber || '',
+                    request.pickupName || '',
+                    request.pickupPhone || '',
+                    request.pickupAddress || ''
+                ].map(field => `"${(field || '').toString().replace(/"/g, '""')}"`);
+                
+                csvContent += row.join(',') + '\n';
+            });
+
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `아카라_교환반품요청_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 페이지 로드 시 초기화
+        document.addEventListener('DOMContentLoaded', function() {
+            // 관리자 로그인 상태 확인
+            if (isAdminLoggedIn) {
+                loadAdminData();
+            }
+            
+            // Enter 키로 관리자 로그인
+            adminPassword.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    handleAdminLogin();
+                }
+            });
+        });
+
+        // 전역 함수들 (HTML에서 직접 호출용)
+        window.updateRequestStatus = updateRequestStatus;
+        window.viewRequestDetail = viewRequestDetail;
+    </script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=To%2FBnjzloZ3UfQdcSaYfDsTa5mVPk433Nljm1K01QS4glHZ9iSVWNcemLkj357oOZOzf%2FJ7zRicp1ujHjv3X2342u4%2FzYJG9l4yNEH7yAUWDikosUAlS5fpWmChNWUu91cscYo03CVl5%2BQcXUBfe6Taakn01AcWQ1hgQRiTQJAHrIa6Ffj6T3OMQozlxgfLV7EI1eZFG%2BKKa9LSiw9RE7F%2BnjSDR%2Bc8%2Bfy4a2U4kGWIKXOILzX3LZJXfzfQ7wT2AkhhIl2BJu9sFfVUsL03kwDPo3%2BJPyL7vvzRJeK%2FhpXR9zc%2BYKzj2LPkjxPOhXCbFBGzl3ZNnLA3SALHRo2EGpVeU598FL%2B38p7ZF3McF5O4NhxbPFoulybjpm7adEJDoaoWTcReB1AMRdV77aMY3L61aztfqpHkESQrh0hdFni3l4jYij3JwoKSEgbbhng%2BmApLYIkSKEa%2Bu0BlmLdLSodLrqo3%2F%2Fq5Tu1WhWzL53S2Pyht0xNtO%2FFRQ0tncRZA1d34U0CiMa8CSj3DhEEtUSa07fYnK7CMoiH8ffyN9UMAAslktuHp%2Bv9CEk4bqtJcL";
+        window.__genspark_locale = "ko-KR";
+        window.__genspark_token = "To/BnjzloZ3UfQdcSaYfDsTa5mVPk433Nljm1K01QS4glHZ9iSVWNcemLkj357oOZOzf/J7zRicp1ujHjv3X2342u4/zYJG9l4yNEH7yAUWDikosUAlS5fpWmChNWUu91cscYo03CVl5+QcXUBfe6Taakn01AcWQ1hgQRiTQJAHrIa6Ffj6T3OMQozlxgfLV7EI1eZFG+KKa9LSiw9RE7F+njSDR+c8+fy4a2U4kGWIKXOILzX3LZJXfzfQ7wT2AkhhIl2BJu9sFfVUsL03kwDPo3+JPyL7vvzRJeK/hpXR9zc+YKzj2LPkjxPOhXCbFBGzl3ZNnLA3SALHRo2EGpVeU598FL+38p7ZF3McF5O4NhxbPFoulybjpm7adEJDoaoWTcReB1AMRdV77aMY3L61aztfqpHkESQrh0hdFni3l4jYij3JwoKSEgbbhng+mApLYIkSKEa+u0BlmLdLSodLrqo3//q5Tu1WhWzL53S2Pyht0xNtO/FRQ0tncRZA1d34U0CiMa8CSj3DhEEtUSa07fYnK7CMoiH8ffyN9UMAAslktuHp+v9CEk4bqtJcL";
+    </script>
+    
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
